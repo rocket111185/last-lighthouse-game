@@ -172,6 +172,7 @@ export class Game {
 
   private newGame(): void {
     GameManager.instance.reset();
+    for (const e of this.entities) e.dispose();
     this.entities = [];
     this.particles = [];
     this.flashRings = [];
@@ -286,6 +287,9 @@ export class Game {
         this.playerService.damage(player, e.damage);
         this.spawnParticles(e.x, e.y, e.color, 20);
       }
+    }
+    for (const e of this.entities) {
+      if (e.dead) e.dispose();
     }
     this.entities = this.entities.filter((e) => !e.dead);
 
