@@ -1,8 +1,9 @@
 import { CENTER_X, CENTER_Y, HEIGHT, ISLAND_RADIUS, WIDTH } from './config';
 import type { FlashEvent } from './EventBus';
 import { GameManager } from './GameManager';
+import { HighScoreStore, type HighScore } from './HighScoreStore';
 import { isTouchDevice, vibrate } from './lib/device';
-import { formatScore } from './lib/format';
+import { formatDate, formatScore } from './lib/format';
 import { angleDiff, angleTo, clamp, distance, lerp } from './lib/math';
 import { chance, randomRange, shuffle } from './lib/random';
 import { createEnemy } from './entities/createEnemy';
@@ -10,9 +11,6 @@ import type { Enemy } from './entities/Enemy';
 import { OilBarrel } from './entities/OilBarrel';
 import { Particle } from './entities/Particle';
 import { Siren } from './entities/Siren';
-import type { HighScoreModel } from './highscore/HighScoreModel';
-import { HighScoreServiceImpl } from './highscore/HighScoreServiceImpl';
-import type { IHighScoreService } from './highscore/IHighScoreService';
 import type { Player } from './model/Player';
 import { FLASH_COOLDOWN, FLASH_COST, PlayerService } from './services/PlayerService';
 import type { EnemyType } from './types';
@@ -47,8 +45,8 @@ export class Game {
   particles: Particle[] = [];
 
   private readonly playerService = new PlayerService(GameManager.instance.events);
-  private readonly highScores: IHighScoreService = new HighScoreServiceImpl();
-  private best: HighScoreModel | null = null;
+  private readonly highScores = new HighScoreStore();
+  private best: HighScore | null = null;
   private newRecord = false;
 
   private spawnQueue: EnemyType[] = [];
@@ -82,7 +80,7 @@ export class Game {
     const ctx = canvas.getContext('2d');
     if (!ctx) throw new Error('Canvas 2D is not supported');
     this.ctx = ctx;
-    this.best = this.highScores.getBest();
+    this.best = this.highScores.load();
     this.loadSettings();
     this.bindInput();
     GameManager.instance.events.on('flash', (event) => this.onFlash(event));
@@ -216,10 +214,8 @@ export class Game {
     this.state = 'gameOver';
     this.gameOverTime = this.time;
     this.mouseDown = false;
-    const best = this.highScores.getBest();
-    this.newRecord = gm.score > 0 && (!best || gm.score > best.score);
-    if (this.newRecord) this.highScores.save(gm.score, gm.wave);
-    this.best = this.highScores.getBest();
+    this.newRecord = this.highScores.submit(gm.score, gm.wave);
+    this.best = this.highScores.load();
     this.spawnParticles(CENTER_X, CENTER_Y, '#ffcf6b', 60);
     this.shake(14, 0.6);
     this.playSound('gameover');
@@ -689,7 +685,7 @@ export class Game {
     }
     if (this.best) {
       const best = this.best;
-      const label = `Рекорд: ${formatScore(best.score)} (хвиля ${best.wave}, ${best.savedAtLabel})`;
+      const label = `Рекорд: ${formatScore(best.score)} (хвиля ${best.wave}, ${formatDate(best.savedAt)})`;
       this.drawText(ctx, label, CENTER_X, 600, 13, '#8995a5');
     }
   }
