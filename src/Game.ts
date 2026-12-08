@@ -26,6 +26,8 @@ const ROCKS: [number, number, number][] = [
   [-33, 7, 8],
 ];
 
+export type GameState = 'menu' | 'playing' | 'paused' | 'waveBreak' | 'gameOver';
+
 interface FlashRing {
   x: number;
   y: number;
@@ -36,8 +38,8 @@ interface FlashRing {
 export class Game {
   private readonly ctx: CanvasRenderingContext2D;
 
-  state = 0; // 0 = menu, 1 = playing, 2 = paused, 3 = between waves, 4 = game over
-  private stateBeforePause = 1;
+  state: GameState = 'menu';
+  private stateBeforePause: GameState = 'playing';
 
   entities: Enemy[] = [];
   particles: Particle[] = [];
@@ -110,7 +112,7 @@ export class Game {
     });
     window.addEventListener('blur', () => {
       this.mouseDown = false;
-      if (this.state === 1 || this.state === 3) this.togglePause();
+      if (this.state === 'playing' || this.state === 'waveBreak') this.togglePause();
     });
     this.canvas.addEventListener('mousemove', (event) => this.onMouseMove(event));
     this.canvas.addEventListener('mousedown', (event) => this.onMouseDown(event));
@@ -121,11 +123,11 @@ export class Game {
     this.unlockAudio();
     switch (event.code) {
       case 'Enter':
-        if (this.state === 0 || (this.state === 4 && this.time - this.gameOverTime > 1)) this.newGame();
+        if (this.state === 'menu' || (this.state === 'gameOver' && this.time - this.gameOverTime > 1)) this.newGame();
         break;
       case 'Space':
         event.preventDefault();
-        if (this.state === 1 || this.state === 3) this.flashRequested = true;
+        if (this.state === 'playing' || this.state === 'waveBreak') this.flashRequested = true;
         break;
       case 'KeyP':
       case 'Escape':
@@ -150,20 +152,20 @@ export class Game {
   private onMouseDown(event: MouseEvent): void {
     this.unlockAudio();
     this.onMouseMove(event);
-    if (this.state === 0 || (this.state === 4 && this.time - this.gameOverTime > 1)) {
+    if (this.state === 'menu' || (this.state === 'gameOver' && this.time - this.gameOverTime > 1)) {
       this.newGame();
       return;
     }
     if (event.button === 0) this.mouseDown = true;
-    if (event.button === 2 && (this.state === 1 || this.state === 3)) this.flashRequested = true;
+    if (event.button === 2 && (this.state === 'playing' || this.state === 'waveBreak')) this.flashRequested = true;
   }
 
   private togglePause(): void {
-    if (this.state === 1 || this.state === 3) {
+    if (this.state === 'playing' || this.state === 'waveBreak') {
       this.stateBeforePause = this.state;
-      this.state = 2;
+      this.state = 'paused';
       this.mouseDown = false;
-    } else if (this.state === 2) {
+    } else if (this.state === 'paused') {
       this.state = this.stateBeforePause;
     }
   }
@@ -188,7 +190,7 @@ export class Game {
     this.spawnQueue = this.buildWave(wave);
     this.spawnInterval = Math.max(0.45, 1.5 - wave * 0.1);
     this.spawnTimer = 1;
-    this.state = 1;
+    this.state = 'playing';
     this.showBanner(`Хвиля ${wave}`);
   }
 
@@ -211,7 +213,7 @@ export class Game {
 
   private gameOver(): void {
     const gm = GameManager.instance;
-    this.state = 4;
+    this.state = 'gameOver';
     this.gameOverTime = this.time;
     this.mouseDown = false;
     const best = this.highScores.getBest();
@@ -226,10 +228,10 @@ export class Game {
   // ---------------------------------------------------------------- update
 
   update(dt: number): void {
-    if (this.state === 2) return;
+    if (this.state === 'paused') return;
     this.time += dt;
     this.updateEffects(dt);
-    if (this.state === 0 || this.state === 4) return;
+    if (this.state === 'menu' || this.state === 'gameOver') return;
 
     const gm = GameManager.instance;
     const player = gm.player;
@@ -250,7 +252,7 @@ export class Game {
     }
 
     // spawning
-    if (this.state === 1 && this.spawnQueue.length > 0) {
+    if (this.state === 'playing' && this.spawnQueue.length > 0) {
       this.spawnTimer -= dt;
       if (this.spawnTimer <= 0) {
         this.spawnEnemy(this.spawnQueue.pop()!);
@@ -294,19 +296,19 @@ export class Game {
     this.entities = this.entities.filter((e) => !e.dead);
 
     // waves
-    if (this.state === 1 && this.spawnQueue.length === 0) {
+    if (this.state === 'playing' && this.spawnQueue.length === 0) {
       const enemiesLeft = this.entities.filter((e) => !(e instanceof OilBarrel)).length;
       if (enemiesLeft === 0) {
         const bonus = 100 * gm.wave;
         gm.score += bonus;
         this.playerService.repair(player, 10);
         this.playerService.refillOil(player, 15);
-        this.state = 3;
+        this.state = 'waveBreak';
         this.waveBreakTimer = 3.5;
         this.showBanner(`Хвилю ${gm.wave} відбито! +${bonus}`);
         this.playSound('wave');
       }
-    } else if (this.state === 3) {
+    } else if (this.state === 'waveBreak') {
       this.waveBreakTimer -= dt;
       if (this.waveBreakTimer <= 0) this.startWave(gm.wave + 1);
     }
@@ -471,7 +473,7 @@ export class Game {
   render(): void {
     const ctx = this.ctx;
     const player = GameManager.instance.player;
-    const inGame = this.state !== 0;
+    const inGame = this.state !== 'menu';
 
     ctx.save();
     if (this.shakeTime > 0) {
@@ -498,15 +500,15 @@ export class Game {
     }
 
     if (inGame) this.drawHud(ctx, player);
-    if (this.bannerTime > 0 && (this.state === 1 || this.state === 3)) this.drawBanner(ctx);
-    if (this.state === 0) this.drawMenu(ctx);
-    if (this.state === 2) this.drawPause(ctx);
-    if (this.state === 4) this.drawGameOver(ctx);
+    if (this.bannerTime > 0 && (this.state === 'playing' || this.state === 'waveBreak')) this.drawBanner(ctx);
+    if (this.state === 'menu') this.drawMenu(ctx);
+    if (this.state === 'paused') this.drawPause(ctx);
+    if (this.state === 'gameOver') this.drawGameOver(ctx);
     if (this.showDebug) this.drawDebug(ctx);
   }
 
   private getLampIntensity(player: Player): number {
-    if (this.state === 4) return 0.15;
+    if (this.state === 'gameOver') return 0.15;
     if (player.oil <= 0) return 0.4;
     if (player.oil < 15) return 0.75 + 0.25 * Math.sin(this.time * 25);
     return player.focusing ? 1.15 : 1;
