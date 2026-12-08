@@ -1,6 +1,6 @@
 import { CENTER_X, CENTER_Y } from './config';
 import type { EventBus } from './EventBus';
-import { angleDiff, angleTo, clamp } from './lib/math';
+import { angleDiff, angleTo, clamp, distance } from './lib/math';
 
 export const FLASH_COST = 20;
 export const FLASH_COOLDOWN = 5;
@@ -65,6 +65,14 @@ export class Player {
   get beamPower(): number {
     if (this._oil <= 0) return 0.4;
     return this._focusing ? 2.2 : 1;
+  }
+
+  /** Is a circle at (x, y) with the given radius inside the beam? */
+  illuminates(x: number, y: number, radius: number): boolean {
+    const dist = distance(this.x, this.y, x, y);
+    const spread = this.beamHalfAngle + Math.atan2(radius, Math.max(dist, 1));
+    const offAxis = Math.abs(angleDiff(angleTo(this.x, this.y, x, y), this._beamAngle));
+    return dist - radius < this.beamLength && offAxis < spread;
   }
 
   /** Turns the beam towards a point, no faster than the lamp can rotate. */
