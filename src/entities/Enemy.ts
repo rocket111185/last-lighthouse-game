@@ -1,6 +1,6 @@
 import type { FlashEvent } from '../EventBus';
-import { GameManager } from '../GameManager';
 import { distance } from '../lib/math';
+import type { World } from '../World';
 import type { EnemyKind } from './enemyKinds';
 
 /**
@@ -21,9 +21,10 @@ export class Enemy {
     readonly kind: EnemyKind,
     public x: number,
     public y: number,
+    private readonly world: World,
   ) {
     this.hp = kind.hp;
-    GameManager.instance.events.on('flash', this.onFlash);
+    world.events.on('flash', this.onFlash);
   }
 
   get radius(): number {
@@ -44,12 +45,12 @@ export class Enemy {
 
   /** Must be called when the enemy leaves the game, otherwise the event bus keeps it alive. */
   dispose(): void {
-    GameManager.instance.events.off('flash', this.onFlash);
+    this.world.events.off('flash', this.onFlash);
   }
 
   update(dt: number): void {
     this.age += dt;
-    const player = GameManager.instance.player;
+    const player = this.world.player;
     if (this.kind.oilDrain > 0) player.drainOil(this.kind.oilDrain * dt);
     if (this.stunTimer > 0) {
       this.stunTimer -= dt;
@@ -75,13 +76,13 @@ export class Enemy {
   private onFlash = (event: FlashEvent): void => {
     if (distance(this.x, this.y, event.x, event.y) > event.radius + this.radius) return;
     this.stunTimer = 1.2;
-    GameManager.instance.game.spawnParticles(this.x, this.y, '#ffffff', 3);
+    this.world.spawnParticles(this.x, this.y, '#ffffff', 3);
     this.takeLight(1.5);
   };
 
   private onKilled(): void {
-    GameManager.instance.addScore(this.kind.score);
-    GameManager.instance.game.spawnParticles(this.x, this.y, this.color, 16);
-    GameManager.instance.game.playSound('kill');
+    this.world.addKill(this.kind.score);
+    this.world.spawnParticles(this.x, this.y, this.color, 16);
+    this.world.playSound('kill');
   }
 }

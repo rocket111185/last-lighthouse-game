@@ -1,5 +1,5 @@
 import { CENTER_X, WIDTH } from '../config';
-import { GameManager } from '../GameManager';
+import type { World } from '../World';
 
 const SPEED = 36;
 /** Seconds of plain beam light needed to pull a barrel in. */
@@ -19,6 +19,7 @@ export class Barrel {
   constructor(
     public x: number,
     public y: number,
+    private readonly world: World,
   ) {
     this.direction = x < CENTER_X ? 1 : -1;
   }
@@ -35,9 +36,9 @@ export class Barrel {
     this.light += amount;
     if (this.light >= CATCH_TIME) {
       this.done = true;
-      GameManager.instance.player.refillOil(OIL);
-      GameManager.instance.game.spawnParticles(this.x, this.y, '#ffcf6b', 14);
-      GameManager.instance.game.playSound('barrel');
+      this.world.player.refillOil(OIL);
+      this.world.spawnParticles(this.x, this.y, '#ffcf6b', 14);
+      this.world.playSound('barrel');
     }
   }
 
