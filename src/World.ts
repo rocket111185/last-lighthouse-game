@@ -1,7 +1,6 @@
 import type { EventBus } from './EventBus';
 import type { Player } from './Player';
-
-export type SoundName = 'kill' | 'hurt' | 'flash' | 'barrel' | 'wave' | 'start' | 'denied' | 'gameover';
+import type { SoundName } from './Sound';
 
 /**
  * The part of the game that enemies and barrels are allowed to touch.
