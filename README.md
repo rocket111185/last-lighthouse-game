@@ -1,5 +1,8 @@
 # Останній маяк
 
+> **Гілка `solutions`.** Тут усі 10 «яєць» виправлено, по коміту на кожне (`git log main..solutions`).
+> Опис кожного яйця, його симптомів і виправлення — у [EGGS.md](EGGS.md).
+
 Маленька аркада на TypeScript і canvas, без фреймворків.
 
 Ти доглядаєш маяк на скелі посеред нічного моря. До острова з усіх боків пливуть привиди, а світло маяка
@@ -52,24 +55,28 @@ npm run dev
 
 Знайдено: ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ ☐ (0 з 10)
 
-Розв'язки з'являться в гілці `solutions` після лекції: по одному коміту на кожне яйце.
+Розв'язки — у цій гілці: по одному коміту на кожне яйце, опис — у [EGGS.md](EGGS.md).
 
 ## Структура
 
+Так виглядає код після виправлень (у `main` структура інша):
+
 ```
 src/
-├── main.ts
-├── Game.ts
-├── GameManager.ts
-├── EventBus.ts
-├── Utils.ts
-├── config.ts
-├── types.ts
-├── model/Player.ts
-├── services/PlayerService.ts
-├── entities/         Entity, MovingEntity, LivingEntity, Enemy, Wisp, Runner, Brute, Siren, OilBarrel, Particle
-├── factories/        фабрики ворогів
-└── highscore/        збереження рекорду
+├── main.ts           створює об'єкти й з'єднує їх
+├── Game.ts           стани гри й правила
+├── Player.ts         маяк: здоров'я, олива, промінь
+├── Input.ts          миша й клавіатура
+├── Sound.ts          звукові ефекти
+├── Effects.ts        частинки, спалахи, трясіння
+├── WaveDirector.ts   хвилі ворогів і бочки
+├── HighScoreStore.ts рекорд
+├── EventBus.ts       події
+├── World.ts          що можуть зачіпати вороги й бочки
+├── scene.ts, hud.ts  малювання
+├── settings.ts, config.ts, types.ts
+├── lib/              math, random, color, format, storage, device
+└── entities/         Enemy, enemyKinds, movement, looks, createEnemy, Barrel, Particle
 ```
 
 ## Команди
