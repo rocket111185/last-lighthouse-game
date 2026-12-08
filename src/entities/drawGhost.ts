@@ -1,4 +1,4 @@
-import { Utils } from '../Utils';
+import { hexToRgba } from '../lib/color';
 
 export interface GhostLook {
   color: string;
@@ -24,8 +24,8 @@ export function drawGhost(ctx: CanvasRenderingContext2D, ghost: GhostShape, look
 
   // glow
   const glow = ctx.createRadialGradient(x, y, 0, x, y, r * 2.4);
-  glow.addColorStop(0, Utils.hexToRgba(look.color, 0.35 * alpha));
-  glow.addColorStop(1, Utils.hexToRgba(look.color, 0));
+  glow.addColorStop(0, hexToRgba(look.color, 0.35 * alpha));
+  glow.addColorStop(1, hexToRgba(look.color, 0));
   ctx.fillStyle = glow;
   ctx.beginPath();
   ctx.arc(x, y, r * 2.4, 0, Math.PI * 2);
@@ -33,7 +33,7 @@ export function drawGhost(ctx: CanvasRenderingContext2D, ghost: GhostShape, look
 
   // body with a wavy tail
   const flicker = ghost.lit && Math.sin(time * 6) > 0;
-  ctx.fillStyle = flicker ? '#ffffff' : Utils.hexToRgba(look.color, alpha);
+  ctx.fillStyle = flicker ? '#ffffff' : hexToRgba(look.color, alpha);
   ctx.beginPath();
   ctx.arc(x, y, r, Math.PI, 0);
   for (let i = 0; i <= 4; i++) {

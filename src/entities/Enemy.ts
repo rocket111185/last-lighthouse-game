@@ -1,6 +1,6 @@
 import type { FlashEvent } from '../EventBus';
 import { GameManager } from '../GameManager';
-import { Utils } from '../Utils';
+import { distance } from '../lib/math';
 import { LivingEntity } from './LivingEntity';
 
 export abstract class Enemy extends LivingEntity {
@@ -34,7 +34,7 @@ export abstract class Enemy extends LivingEntity {
   }
 
   protected onFlash = (event: FlashEvent): void => {
-    if (Utils.distance(this.x, this.y, event.x, event.y) > event.radius + this.radius) return;
+    if (distance(this.x, this.y, event.x, event.y) > event.radius + this.radius) return;
     this.stunTimer = 1.2;
     GameManager.instance.game.spawnParticles(this.x, this.y, '#ffffff', 3);
     this.takeDamage(1.5);

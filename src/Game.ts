@@ -1,7 +1,10 @@
 import { CENTER_X, CENTER_Y, HEIGHT, ISLAND_RADIUS, WIDTH } from './config';
 import type { FlashEvent } from './EventBus';
 import { GameManager } from './GameManager';
-import { Utils } from './Utils';
+import { isTouchDevice, vibrate } from './lib/device';
+import { formatScore } from './lib/format';
+import { angleDiff, angleTo, clamp, distance, lerp } from './lib/math';
+import { chance, randomRange, shuffle } from './lib/random';
 import type { Enemy } from './entities/Enemy';
 import { OilBarrel } from './entities/OilBarrel';
 import { Particle } from './entities/Particle';
@@ -97,7 +100,7 @@ export class Game {
   private loop = (now: number): void => {
     const dt = Math.min(0.05, Math.max(0, (now - this.lastFrame) / 1000));
     this.lastFrame = now;
-    if (dt > 0) this.fps = Utils.lerp(this.fps, 1 / dt, 0.05);
+    if (dt > 0) this.fps = lerp(this.fps, 1 / dt, 0.05);
     this.update(dt);
     this.render();
     requestAnimationFrame(this.loop);
@@ -198,9 +201,9 @@ export class Game {
     const queue: EnemyType[] = [];
     const count = 5 + wave * 3;
     for (let i = 0; i < count; i++) {
-      if (wave >= 3 && Utils.chance(Math.min(0.25, 0.06 + wave * 0.02))) {
+      if (wave >= 3 && chance(Math.min(0.25, 0.06 + wave * 0.02))) {
         queue.push('brute');
-      } else if (wave >= 2 && Utils.chance(0.3)) {
+      } else if (wave >= 2 && chance(0.3)) {
         queue.push('runner');
       } else {
         queue.push('wisp');
@@ -208,7 +211,7 @@ export class Game {
     }
     const sirens = wave >= 4 ? Math.min(3, Math.floor((wave - 2) / 2)) : 0;
     for (let i = 0; i < sirens; i++) queue.push('siren');
-    return Utils.shuffle(queue);
+    return shuffle(queue);
   }
 
   private gameOver(): void {
@@ -238,7 +241,7 @@ export class Game {
 
     // lighthouse
     player.focusing = this.mouseDown && player.oil > 0;
-    const targetAngle = Utils.angleTo(player.x, player.y, this.mouseX, this.mouseY);
+    const targetAngle = angleTo(player.x, player.y, this.mouseX, this.mouseY);
     this.playerService.rotateBeam(player, targetAngle, dt);
     this.playerService.drainOil(player, dt);
     this.playerService.updateCooldowns(player, dt);
@@ -256,13 +259,13 @@ export class Game {
       this.spawnTimer -= dt;
       if (this.spawnTimer <= 0) {
         this.spawnEnemy(this.spawnQueue.pop()!);
-        this.spawnTimer = this.spawnInterval * Utils.randomRange(0.6, 1.4);
+        this.spawnTimer = this.spawnInterval * randomRange(0.6, 1.4);
       }
     }
     this.barrelTimer -= dt;
     if (this.barrelTimer <= 0) {
       this.spawnBarrel();
-      this.barrelTimer = Utils.randomRange(11, 16);
+      this.barrelTimer = randomRange(11, 16);
     }
 
     // enemies vs the beam and the island
@@ -273,13 +276,13 @@ export class Game {
       e.update(dt);
       if (e.dead) continue;
 
-      const dist = Utils.distance(player.x, player.y, e.x, e.y);
-      const angle = Utils.angleTo(player.x, player.y, e.x, e.y);
+      const dist = distance(player.x, player.y, e.x, e.y);
+      const angle = angleTo(player.x, player.y, e.x, e.y);
       const spread = beamHalfAngle + Math.atan2(e.radius, Math.max(dist, 1));
-      e.lit = dist - e.radius < beamLength && Math.abs(Utils.angleDiff(angle, player.beamAngle)) < spread;
+      e.lit = dist - e.radius < beamLength && Math.abs(angleDiff(angle, player.beamAngle)) < spread;
       if (e.lit) {
         e.takeDamage(beamPower * dt);
-        if (Utils.chance(dt * 10)) this.spawnParticles(e.x, e.y, '#fff3c4', 1);
+        if (chance(dt * 10)) this.spawnParticles(e.x, e.y, '#fff3c4', 1);
       }
 
       if (e instanceof OilBarrel) {
@@ -321,9 +324,9 @@ export class Game {
   private spawnEnemy(type: EnemyType): void {
     if (type === 'siren') {
       const angle = Math.random() * Math.PI * 2;
-      const dist = Utils.randomRange(200, 250);
+      const dist = randomRange(200, 250);
       const x = CENTER_X + Math.cos(angle) * dist;
-      const y = Utils.clamp(CENTER_Y + Math.sin(angle) * dist, 50, HEIGHT - 50);
+      const y = clamp(CENTER_Y + Math.sin(angle) * dist, 50, HEIGHT - 50);
       this.entities.push(this.enemyFactory.createEnemy(type, x, y));
       this.spawnParticles(x, y, '#d59bff', 24);
       return;
@@ -333,8 +336,8 @@ export class Game {
   }
 
   private spawnBarrel(): void {
-    const x = Utils.chance(0.5) ? -20 : WIDTH + 20;
-    const y = Utils.chance(0.5) ? Utils.randomRange(70, 230) : Utils.randomRange(410, 570);
+    const x = chance(0.5) ? -20 : WIDTH + 20;
+    const y = chance(0.5) ? randomRange(70, 230) : randomRange(410, 570);
     this.entities.push(this.enemyFactory.createEnemy('barrel', x, y));
   }
 
@@ -365,9 +368,9 @@ export class Game {
   spawnParticles(x: number, y: number, color: string, count: number): void {
     for (let i = 0; i < count && this.particles.length < MAX_PARTICLES; i++) {
       const angle = Math.random() * Math.PI * 2;
-      const speed = Utils.randomRange(20, 140);
-      const life = Utils.randomRange(0.35, 0.9);
-      const size = Utils.randomRange(1.5, 3.5);
+      const speed = randomRange(20, 140);
+      const life = randomRange(0.35, 0.9);
+      const size = randomRange(1.5, 3.5);
       this.particles.push(new Particle(x, y, color, angle, speed, life, size));
     }
   }
@@ -391,7 +394,7 @@ export class Game {
   private onHurt(amount: number): void {
     this.shake(3 + amount * 0.35, 0.3);
     this.playSound('hurt');
-    Utils.vibrate(50);
+    vibrate(50);
   }
 
   // ---------------------------------------------------------------- sound
@@ -477,7 +480,7 @@ export class Game {
 
     ctx.save();
     if (this.shakeTime > 0) {
-      ctx.translate(Utils.randomRange(-1, 1) * this.shakePower, Utils.randomRange(-1, 1) * this.shakePower);
+      ctx.translate(randomRange(-1, 1) * this.shakePower, randomRange(-1, 1) * this.shakePower);
     }
     this.drawSea(ctx);
     for (const e of this.entities) e.draw(ctx);
@@ -622,10 +625,10 @@ export class Game {
     const flashLabel = flashReady >= 1 && canAfford ? 'Спалах готовий' : 'Спалах';
     this.drawBar(ctx, 20, 64, flashReady, canAfford ? '#e8f1ff' : '#5c6470', flashLabel);
 
-    this.drawText(ctx, Utils.formatScore(gm.score), WIDTH - 20, 30, 26, '#ffe6a8', 'right', 'bold');
+    this.drawText(ctx, formatScore(gm.score), WIDTH - 20, 30, 26, '#ffe6a8', 'right', 'bold');
     this.drawText(ctx, `Хвиля ${gm.wave}`, WIDTH - 20, 58, 15, '#cfd8e3', 'right');
     if (this.best) {
-      this.drawText(ctx, `Рекорд ${Utils.formatScore(this.best.score)}`, WIDTH - 20, 80, 13, '#8995a5', 'right');
+      this.drawText(ctx, `Рекорд ${formatScore(this.best.score)}`, WIDTH - 20, 80, 13, '#8995a5', 'right');
     }
     if (this.muted) this.drawText(ctx, 'звук вимкнено (M)', WIDTH - 20, HEIGHT - 20, 12, '#8995a5', 'right');
   }
@@ -671,7 +674,7 @@ export class Game {
     ctx.fillRect(0, 0, WIDTH, HEIGHT);
     this.drawText(ctx, 'ОСТАННІЙ МАЯК', CENTER_X, 130, 54, '#ffe6a8', 'center', 'bold');
     this.drawText(ctx, 'Не підпускай привидів до острова', CENTER_X, 180, 18, '#cfd8e3');
-    if (Utils.isTouchDevice()) {
+    if (isTouchDevice()) {
       this.drawText(ctx, 'Для гри потрібні миша і клавіатура', CENTER_X, 212, 14, '#ff9f9f');
     }
 
@@ -689,7 +692,7 @@ export class Game {
     }
     if (this.best) {
       const best = this.best;
-      const label = `Рекорд: ${Utils.formatScore(best.score)} (хвиля ${best.wave}, ${best.savedAtLabel})`;
+      const label = `Рекорд: ${formatScore(best.score)} (хвиля ${best.wave}, ${best.savedAtLabel})`;
       this.drawText(ctx, label, CENTER_X, 600, 13, '#8995a5');
     }
   }
@@ -706,12 +709,12 @@ export class Game {
     ctx.fillStyle = 'rgba(2, 6, 12, 0.6)';
     ctx.fillRect(0, 0, WIDTH, HEIGHT);
     this.drawText(ctx, 'МАЯК ЗГАС', CENTER_X, 150, 50, '#ff9f8f', 'center', 'bold');
-    const summary = `Рахунок ${Utils.formatScore(gm.score)}   ·   хвиля ${gm.wave}   ·   розвіяно ${gm.kills}`;
+    const summary = `Рахунок ${formatScore(gm.score)}   ·   хвиля ${gm.wave}   ·   розвіяно ${gm.kills}`;
     this.drawText(ctx, summary, CENTER_X, 210, 18, '#cfd8e3');
     if (this.newRecord) {
       this.drawText(ctx, 'Новий рекорд!', CENTER_X, 246, 20, '#ffe6a8', 'center', 'bold');
     } else if (this.best) {
-      this.drawText(ctx, `Рекорд ${Utils.formatScore(this.best.score)} (хвиля ${this.best.wave})`, CENTER_X, 246, 15, '#8995a5');
+      this.drawText(ctx, `Рекорд ${formatScore(this.best.score)} (хвиля ${this.best.wave})`, CENTER_X, 246, 15, '#8995a5');
     }
     if (this.time - this.gameOverTime > 1) {
       this.drawText(ctx, 'Enter або клік — ще раз', CENTER_X, 470, 20, '#ffffff', 'center', 'bold');

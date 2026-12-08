@@ -1,4 +1,4 @@
-import { Utils } from '../Utils';
+import { formatDate } from '../lib/format';
 import type { HighScoreDto } from './HighScoreDto';
 import { HighScoreEntity } from './HighScoreEntity';
 import { HighScoreModel } from './HighScoreModel';
@@ -17,6 +17,6 @@ export class HighScoreMapper {
   }
 
   static toModel(entity: HighScoreEntity): HighScoreModel {
-    return new HighScoreModel(entity.score, entity.wave, Utils.formatDate(entity.savedAt));
+    return new HighScoreModel(entity.score, entity.wave, formatDate(entity.savedAt));
   }
 }
