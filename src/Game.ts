@@ -5,12 +5,11 @@ import { isTouchDevice, vibrate } from './lib/device';
 import { formatScore } from './lib/format';
 import { angleDiff, angleTo, clamp, distance, lerp } from './lib/math';
 import { chance, randomRange, shuffle } from './lib/random';
+import { createEnemy } from './entities/createEnemy';
 import type { Enemy } from './entities/Enemy';
 import { OilBarrel } from './entities/OilBarrel';
 import { Particle } from './entities/Particle';
 import { Siren } from './entities/Siren';
-import { EnemyFactoryProvider } from './factories/EnemyFactoryProvider';
-import type { IEnemyFactory } from './factories/IEnemyFactory';
 import type { HighScoreModel } from './highscore/HighScoreModel';
 import { HighScoreServiceImpl } from './highscore/HighScoreServiceImpl';
 import type { IHighScoreService } from './highscore/IHighScoreService';
@@ -48,7 +47,6 @@ export class Game {
   particles: Particle[] = [];
 
   private readonly playerService = new PlayerService(GameManager.instance.events);
-  private readonly enemyFactory: IEnemyFactory;
   private readonly highScores: IHighScoreService = new HighScoreServiceImpl();
   private best: HighScoreModel | null = null;
   private newRecord = false;
@@ -84,7 +82,6 @@ export class Game {
     const ctx = canvas.getContext('2d');
     if (!ctx) throw new Error('Canvas 2D is not supported');
     this.ctx = ctx;
-    this.enemyFactory = EnemyFactoryProvider.getFactoryFactory().createEnemyFactory();
     this.best = this.highScores.getBest();
     this.loadSettings();
     this.bindInput();
@@ -327,18 +324,18 @@ export class Game {
       const dist = randomRange(200, 250);
       const x = CENTER_X + Math.cos(angle) * dist;
       const y = clamp(CENTER_Y + Math.sin(angle) * dist, 50, HEIGHT - 50);
-      this.entities.push(this.enemyFactory.createEnemy(type, x, y));
+      this.entities.push(createEnemy(type, x, y));
       this.spawnParticles(x, y, '#d59bff', 24);
       return;
     }
     const [x, y] = this.randomEdgePoint();
-    this.entities.push(this.enemyFactory.createEnemy(type, x, y));
+    this.entities.push(createEnemy(type, x, y));
   }
 
   private spawnBarrel(): void {
     const x = chance(0.5) ? -20 : WIDTH + 20;
     const y = chance(0.5) ? randomRange(70, 230) : randomRange(410, 570);
-    this.entities.push(this.enemyFactory.createEnemy('barrel', x, y));
+    this.entities.push(createEnemy('barrel', x, y));
   }
 
   private randomEdgePoint(): [number, number] {
