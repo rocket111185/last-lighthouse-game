@@ -42,7 +42,7 @@ export class Game {
   entities: Enemy[] = [];
   particles: Particle[] = [];
 
-  private readonly playerService = new PlayerService();
+  private readonly playerService = new PlayerService(GameManager.instance.events);
   private readonly enemyFactory: IEnemyFactory;
   private readonly highScores: IHighScoreService = new HighScoreServiceImpl();
   private best: HighScoreModel | null = null;

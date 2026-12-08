@@ -1,4 +1,4 @@
-import { GameManager } from '../GameManager';
+import type { EventBus } from '../EventBus';
 import { Utils } from '../Utils';
 import type { Player } from '../model/Player';
 
@@ -7,6 +7,8 @@ export const FLASH_COOLDOWN = 5;
 export const FLASH_RADIUS = 220;
 
 export class PlayerService {
+  constructor(private readonly events: EventBus) {}
+
   rotateBeam(player: Player, targetAngle: number, dt: number): void {
     const maxStep = (player.focusing ? 2.2 : 3.6) * dt;
     const diff = Utils.angleDiff(targetAngle, player.beamAngle);
@@ -43,12 +45,12 @@ export class PlayerService {
   flash(player: Player): void {
     player.oil -= FLASH_COST;
     player.flashCooldown = FLASH_COOLDOWN;
-    GameManager.instance.events.emit('flash', { x: player.x, y: player.y, radius: FLASH_RADIUS });
+    this.events.emit('flash', { x: player.x, y: player.y, radius: FLASH_RADIUS });
   }
 
   damage(player: Player, amount: number): void {
     player.hp = Math.max(0, player.hp - amount);
-    GameManager.instance.events.emit('hurt', { amount });
+    this.events.emit('hurt', { amount });
   }
 
   refillOil(player: Player, amount: number): void {
