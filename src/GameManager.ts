@@ -1,6 +1,6 @@
 import { EventBus } from './EventBus';
 import type { Game } from './Game';
-import { Player } from './model/Player';
+import { Player } from './Player';
 
 /**
  * Global access point to the shared game state.
@@ -21,7 +21,7 @@ export class GameManager {
 
   game!: Game;
   readonly events = new EventBus();
-  player = new Player();
+  player = new Player(this.events);
   score = 0;
   kills = 0;
   wave = 0;
@@ -32,7 +32,7 @@ export class GameManager {
   }
 
   reset(): void {
-    this.player = new Player();
+    this.player = new Player(this.events);
     this.score = 0;
     this.kills = 0;
     this.wave = 0;

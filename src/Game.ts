@@ -11,8 +11,7 @@ import type { Enemy } from './entities/Enemy';
 import { OilBarrel } from './entities/OilBarrel';
 import { Particle } from './entities/Particle';
 import { Siren } from './entities/Siren';
-import type { Player } from './model/Player';
-import { FLASH_COOLDOWN, FLASH_COST, PlayerService } from './services/PlayerService';
+import { FLASH_COOLDOWN, FLASH_COST, type Player } from './Player';
 import type { EnemyType } from './types';
 
 const SETTINGS_KEY = 'last-lighthouse.settings';
@@ -44,7 +43,6 @@ export class Game {
   entities: Enemy[] = [];
   particles: Particle[] = [];
 
-  private readonly playerService = new PlayerService(GameManager.instance.events);
   private readonly highScores = new HighScoreStore();
   private best: HighScore | null = null;
   private newRecord = false;
@@ -233,18 +231,12 @@ export class Game {
     const player = gm.player;
 
     // lighthouse
-    player.focusing = this.mouseDown && player.oil > 0;
-    const targetAngle = angleTo(player.x, player.y, this.mouseX, this.mouseY);
-    this.playerService.rotateBeam(player, targetAngle, dt);
-    this.playerService.drainOil(player, dt);
-    this.playerService.updateCooldowns(player, dt);
+    player.setFocus(this.mouseDown);
+    player.aimAt(this.mouseX, this.mouseY, dt);
+    player.update(dt);
     if (this.flashRequested) {
       this.flashRequested = false;
-      if (this.playerService.canFlash(player)) {
-        this.playerService.flash(player);
-      } else {
-        this.playSound('denied');
-      }
+      if (!player.tryFlash()) this.playSound('denied');
     }
 
     // spawning
@@ -262,9 +254,9 @@ export class Game {
     }
 
     // enemies vs the beam and the island
-    const beamLength = this.playerService.getBeamLength(player);
-    const beamHalfAngle = this.playerService.getBeamHalfAngle(player);
-    const beamPower = this.playerService.getBeamPower(player);
+    const beamLength = player.beamLength;
+    const beamHalfAngle = player.beamHalfAngle;
+    const beamPower = player.beamPower;
     for (const e of this.entities) {
       e.update(dt);
       if (e.dead) continue;
@@ -282,7 +274,7 @@ export class Game {
         if (e.x < -40 || e.x > WIDTH + 40) e.dead = true;
       } else if (!(e instanceof Siren) && !e.dead && dist < ISLAND_RADIUS + e.radius) {
         e.dead = true;
-        this.playerService.damage(player, e.damage);
+        player.takeDamage(e.damage);
         this.spawnParticles(e.x, e.y, e.color, 20);
       }
     }
@@ -297,8 +289,8 @@ export class Game {
       if (enemiesLeft === 0) {
         const bonus = 100 * gm.wave;
         gm.score += bonus;
-        this.playerService.repair(player, 10);
-        this.playerService.refillOil(player, 15);
+        player.repair(10);
+        player.refillOil(15);
         this.state = 'waveBreak';
         this.waveBreakTimer = 3.5;
         this.showBanner(`Хвилю ${gm.wave} відбито! +${bonus}`);
@@ -309,7 +301,7 @@ export class Game {
       if (this.waveBreakTimer <= 0) this.startWave(gm.wave + 1);
     }
 
-    if (this.playerService.isDead(player)) {
+    if (player.isDead) {
       this.gameOver();
     }
   }
@@ -478,9 +470,7 @@ export class Game {
     this.drawSea(ctx);
     for (const e of this.entities) e.draw(ctx);
     if (inGame) {
-      const length = this.playerService.getBeamLength(player);
-      const halfAngle = this.playerService.getBeamHalfAngle(player);
-      this.drawBeam(ctx, player.beamAngle, length, halfAngle, this.getLampIntensity(player));
+      this.drawBeam(ctx, player.beamAngle, player.beamLength, player.beamHalfAngle, this.getLampIntensity(player));
     } else {
       this.drawBeam(ctx, this.time * 0.6, 300, 0.3, 1);
     }

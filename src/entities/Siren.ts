@@ -18,8 +18,7 @@ export class Siren extends Enemy {
   override update(dt: number): void {
     super.update(dt);
     this.song += dt;
-    const player = GameManager.instance.player;
-    player.oil = Math.max(0, player.oil - 3 * dt);
+    GameManager.instance.player.drainOil(3 * dt);
   }
 
   draw(ctx: CanvasRenderingContext2D): void {
