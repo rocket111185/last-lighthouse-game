@@ -1,33 +1,44 @@
-import { CENTER_X } from '../config';
-import { GameManager } from '../GameManager';
-import { Enemy } from './Enemy';
+import { CENTER_X, WIDTH } from '../config';
 
-// Barrels drift across the sea and react to the beam, just like enemies do.
-export class OilBarrel extends Enemy {
-  damage = 0;
-  scoreValue = 0;
-  color = '#c8893a';
+export const BARREL_OIL_REWARD = 25;
+
+export class OilBarrel {
+  readonly radius = 12;
+  readonly color = '#c8893a';
+  dead = false;
+  lit = false;
+
+  private readonly speed = 36;
   private readonly direction: number;
+  private readonly maxProgress = 0.6;
+  private progress = 0;
   private bob = Math.random() * Math.PI * 2;
 
-  constructor(x: number, y: number) {
-    super(x, y, 12, 36, 0.6);
+  constructor(
+    public x: number,
+    public y: number,
+  ) {
     this.direction = x < CENTER_X ? 1 : -1;
   }
 
-  override move(dt: number): void {
+  update(dt: number): void {
     this.bob += dt * 2;
-    this.vx = this.direction * this.speed;
-    this.vy = Math.sin(this.bob) * 10;
-    this.x += this.vx * dt;
-    this.y += this.vy * dt;
+    this.x += this.direction * this.speed * dt;
+    this.y += Math.sin(this.bob) * 10 * dt;
+    if (this.x < -40 || this.x > WIDTH + 40) {
+      this.dead = true;
+    }
   }
 
-  // the beam "kills" a barrel by pulling it in
-  protected override onDeath(): void {
-    GameManager.instance.player.oil += 25;
-    GameManager.instance.game.spawnParticles(this.x, this.y, '#ffcf6b', 14);
-    GameManager.instance.game.playSound('barrel');
+  applyLight(power: number, dt: number): boolean {
+    if (this.dead) return false;
+    this.progress += power * dt;
+    if (this.progress >= this.maxProgress) {
+      this.progress = this.maxProgress;
+      this.dead = true;
+      return true;
+    }
+    return false;
   }
 
   draw(ctx: CanvasRenderingContext2D): void {
@@ -43,12 +54,12 @@ export class OilBarrel extends Enemy {
     ctx.fillRect(-9, 4, 18, 3);
     ctx.restore();
 
-    const progress = 1 - this.hp / this.maxHp;
-    if (progress > 0) {
+    const ratio = this.progress / this.maxProgress;
+    if (ratio > 0) {
       ctx.strokeStyle = '#ffcf6b';
       ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.arc(this.x, this.y, 19, -Math.PI / 2, -Math.PI / 2 + progress * Math.PI * 2);
+      ctx.arc(this.x, this.y, 19, -Math.PI / 2, -Math.PI / 2 + ratio * Math.PI * 2);
       ctx.stroke();
     }
   }

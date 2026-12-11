@@ -1,26 +1,26 @@
-import { MovingEntity } from './MovingEntity';
-
-export class Particle extends MovingEntity {
+export class Particle {
+  dead = false;
+  private vx: number;
+  private vy: number;
   private life: number;
   private readonly maxLife: number;
 
   constructor(
-    x: number,
-    y: number,
+    public x: number,
+    public y: number,
     private readonly color: string,
     angle: number,
     speed: number,
     life: number,
-    size: number,
+    private readonly radius: number,
   ) {
-    super(x, y, size, speed);
     this.vx = Math.cos(angle) * speed;
     this.vy = Math.sin(angle) * speed;
     this.life = life;
     this.maxLife = life;
   }
 
-  override update(dt: number): void {
+  update(dt: number): void {
     this.life -= dt;
     if (this.life <= 0) {
       this.dead = true;
@@ -29,7 +29,8 @@ export class Particle extends MovingEntity {
     const drag = Math.pow(0.08, dt);
     this.vx *= drag;
     this.vy *= drag;
-    super.update(dt);
+    this.x += this.vx * dt;
+    this.y += this.vy * dt;
   }
 
   draw(ctx: CanvasRenderingContext2D): void {
