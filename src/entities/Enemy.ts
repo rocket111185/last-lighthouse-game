@@ -1,23 +1,40 @@
 import type { FlashEvent } from '../EventBus';
 import { GameManager } from '../GameManager';
 import { Utils } from '../Utils';
-import { LivingEntity } from './LivingEntity';
 
-export abstract class Enemy extends LivingEntity {
-  damage = 10;
-  scoreValue = 10;
-  color = '#ffffff';
+export abstract class Enemy {
+  abstract readonly damage: number;
+  abstract readonly scoreValue: number;
+  abstract readonly color: string;
+
+  hp: number;
+  readonly maxHp: number;
+  lit = false;
+  dead = false;
   stunTimer = 0;
+
   private unsubscribeFlash: (() => void) | null = null;
 
-  constructor(x: number, y: number, radius: number, speed: number, hp: number) {
-    super(x, y, radius, speed, hp);
+  constructor(
+    public x: number,
+    public y: number,
+    public readonly radius: number,
+    hp: number,
+  ) {
+    this.hp = hp;
+    this.maxHp = hp;
     this.unsubscribeFlash = GameManager.instance.events.on('flash', this.onFlash);
   }
 
-  override takeDamage(amount: number): void {
-    super.takeDamage(amount);
-    if (this.dead) this.destroy();
+  takeDamage(amount: number): void {
+    if (this.dead) return;
+    this.hp -= amount;
+    if (this.hp <= 0) {
+      this.hp = 0;
+      this.dead = true;
+      this.destroy();
+      this.onDeath();
+    }
   }
 
   destroy(): void {
@@ -30,13 +47,20 @@ export abstract class Enemy extends LivingEntity {
       this.stunTimer -= dt;
       return;
     }
-    super.update(dt);
+    this.act(dt);
   }
 
-  move(dt: number): void {
-    const player = GameManager.instance.player;
-    this.steerTowards(player.x, player.y);
-    super.move(dt);
+  protected abstract act(dt: number): void;
+
+  abstract draw(ctx: CanvasRenderingContext2D): void;
+
+  protected moveTowards(targetX: number, targetY: number, speed: number, dt: number): void {
+    const dx = targetX - this.x;
+    const dy = targetY - this.y;
+    const dist = Math.hypot(dx, dy);
+    if (dist === 0) return;
+    this.x += (dx / dist) * speed * dt;
+    this.y += (dy / dist) * speed * dt;
   }
 
   protected onFlash = (event: FlashEvent): void => {

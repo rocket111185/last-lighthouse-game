@@ -7,7 +7,6 @@ import { createEnemy } from './entities/createEnemy';
 import type { Enemy } from './entities/Enemy';
 import { OilBarrel } from './entities/OilBarrel';
 import { Particle } from './entities/Particle';
-import { Siren } from './entities/Siren';
 import { FLASH_COOLDOWN, FLASH_COST, type Player } from './model/Player';
 import type { EnemyType } from './types';
 
@@ -270,7 +269,7 @@ export class Game {
       }
 
       const dist = Utils.distance(player.x, player.y, e.x, e.y);
-      if (!(e instanceof Siren) && !e.dead && dist < ISLAND_RADIUS + e.radius) {
+      if (e.damage > 0 && !e.dead && dist < ISLAND_RADIUS + e.radius) {
         e.dead = true;
         player.damage(e.damage);
         this.spawnParticles(e.x, e.y, e.color, 20);

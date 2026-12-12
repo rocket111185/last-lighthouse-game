@@ -3,24 +3,16 @@ import { Utils } from '../Utils';
 import { Enemy } from './Enemy';
 
 export class Siren extends Enemy {
-  damage = 0;
-  scoreValue = 50;
-  color = '#d59bff';
+  readonly damage = 0;
+  readonly scoreValue = 50;
+  readonly color = '#d59bff';
   private song = 0;
 
   constructor(x: number, y: number) {
-    super(x, y, 16, 0, 2.5);
+    super(x, y, 16, 2.5);
   }
 
-  // Sirens don't swim: they stay where they surfaced and drain the lamp oil with their song.
-  override move(_dt: number): void {}
-
-  override update(dt: number): void {
-    if (this.stunTimer > 0) {
-      super.update(dt);
-      return;
-    }
-    super.update(dt);
+  protected act(dt: number): void {
     this.song += dt;
     GameManager.instance.player.consumeOil(3 * dt);
   }

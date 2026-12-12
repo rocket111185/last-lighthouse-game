@@ -1,18 +1,22 @@
+import { GameManager } from '../GameManager';
 import { Utils } from '../Utils';
 import { Enemy } from './Enemy';
 
 export class Brute extends Enemy {
-  damage = 25;
-  scoreValue = 40;
-  color = '#ff8fa3';
+  readonly damage = 25;
+  readonly scoreValue = 40;
+  readonly color = '#ff8fa3';
+  private readonly speed = 24;
 
   constructor(x: number, y: number) {
-    super(x, y, 22, 24, 4);
+    super(x, y, 22, 4);
   }
 
   // brutes keep pushing through the light, just slower
-  override move(dt: number): void {
-    super.move(this.lit ? dt * 0.5 : dt);
+  protected act(dt: number): void {
+    const player = GameManager.instance.player;
+    const speed = this.lit ? this.speed * 0.5 : this.speed;
+    this.moveTowards(player.x, player.y, speed, dt);
   }
 
   draw(ctx: CanvasRenderingContext2D): void {

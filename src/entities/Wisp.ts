@@ -1,13 +1,20 @@
+import { GameManager } from '../GameManager';
 import { Utils } from '../Utils';
 import { Enemy } from './Enemy';
 
 export class Wisp extends Enemy {
-  damage = 8;
-  scoreValue = 10;
-  color = '#7fe3ff';
+  readonly damage = 8;
+  readonly scoreValue = 10;
+  readonly color = '#7fe3ff';
+  private readonly speed = 46;
 
   constructor(x: number, y: number) {
-    super(x, y, 13, 46, 1);
+    super(x, y, 13, 1);
+  }
+
+  protected act(dt: number): void {
+    const player = GameManager.instance.player;
+    this.moveTowards(player.x, player.y, this.speed, dt);
   }
 
   draw(ctx: CanvasRenderingContext2D): void {
