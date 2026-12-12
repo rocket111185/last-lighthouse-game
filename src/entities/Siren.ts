@@ -16,10 +16,13 @@ export class Siren extends Enemy {
   override move(_dt: number): void {}
 
   override update(dt: number): void {
+    if (this.stunTimer > 0) {
+      super.update(dt);
+      return;
+    }
     super.update(dt);
     this.song += dt;
-    const player = GameManager.instance.player;
-    player.oil = Math.max(0, player.oil - 3 * dt);
+    GameManager.instance.player.consumeOil(3 * dt);
   }
 
   draw(ctx: CanvasRenderingContext2D): void {
