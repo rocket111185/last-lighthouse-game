@@ -171,6 +171,7 @@ export class Game {
   // ---------------------------------------------------------------- game flow
 
   private newGame(): void {
+    for (const e of this.entities) e.destroy();
     GameManager.instance.reset();
     this.entities = [];
     this.particles = [];
@@ -286,6 +287,9 @@ export class Game {
         this.playerService.damage(player, e.damage);
         this.spawnParticles(e.x, e.y, e.color, 20);
       }
+    }
+    for (const e of this.entities) {
+      if (e.dead) e.destroy();
     }
     this.entities = this.entities.filter((e) => !e.dead);
 
