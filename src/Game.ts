@@ -1,12 +1,11 @@
 import { CENTER_X, CENTER_Y, HEIGHT, ISLAND_RADIUS, WIDTH } from './config';
-import type { FlashEvent } from './EventBus';
-import { GameManager } from './GameManager';
+import { EventBus, type FlashEvent } from './EventBus';
 import { type HighScore, HighScoreStorage } from './HighScoreStorage';
 import { createEnemy } from './entities/createEnemy';
-import type { Enemy } from './entities/Enemy';
+import type { Enemy, EnemyContext } from './entities/Enemy';
 import { OilBarrel } from './entities/OilBarrel';
 import { Particle } from './entities/Particle';
-import { FLASH_COOLDOWN, FLASH_COST, type Player } from './model/Player';
+import { FLASH_COOLDOWN, FLASH_COST, Player } from './model/Player';
 import type { EnemyType } from './types';
 import { isTouchDevice, vibrate } from './utils/browser';
 import { formatDate, formatScore } from './utils/format';
@@ -31,8 +30,14 @@ interface FlashRing {
   age: number;
 }
 
-export class Game {
+export class Game implements EnemyContext {
   private readonly ctx: CanvasRenderingContext2D;
+
+  readonly events = new EventBus();
+  player = new Player(this.events);
+  score = 0;
+  kills = 0;
+  wave = 0;
 
   state = 0; // 0 = menu, 1 = playing, 2 = paused, 3 = between waves, 4 = game over
   private stateBeforePause = 1;
@@ -79,13 +84,18 @@ export class Game {
     this.best = this.highScores.getBest();
     this.loadSettings();
     this.bindInput();
-    GameManager.instance.events.on('flash', (event) => this.onFlash(event));
-    GameManager.instance.events.on('hurt', (event) => this.onHurt(event.amount));
+    this.events.on('flash', (event) => this.onFlash(event));
+    this.events.on('hurt', (event) => this.onHurt(event.amount));
   }
 
   start(): void {
     this.lastFrame = performance.now();
     requestAnimationFrame(this.loop);
+  }
+
+  addScore(points: number): void {
+    this.score += points;
+    this.kills++;
   }
 
   private loop = (now: number): void => {
@@ -168,7 +178,10 @@ export class Game {
 
   private newGame(): void {
     for (const e of this.enemies) e.destroy();
-    GameManager.instance.reset();
+    this.player = new Player(this.events);
+    this.score = 0;
+    this.kills = 0;
+    this.wave = 0;
     this.enemies = [];
     this.barrels = [];
     this.particles = [];
@@ -181,7 +194,7 @@ export class Game {
   }
 
   private startWave(wave: number): void {
-    GameManager.instance.wave = wave;
+    this.wave = wave;
     this.spawnQueue = this.buildWave(wave);
     this.spawnInterval = Math.max(0.45, 1.5 - wave * 0.1);
     this.spawnTimer = 1;
@@ -207,13 +220,12 @@ export class Game {
   }
 
   private gameOver(): void {
-    const gm = GameManager.instance;
     this.state = 4;
     this.gameOverTime = this.time;
     this.mouseDown = false;
     const best = this.highScores.getBest();
-    this.newRecord = gm.score > 0 && (!best || gm.score > best.score);
-    this.best = this.newRecord ? this.highScores.save(gm.score, gm.wave) : best;
+    this.newRecord = this.score > 0 && (!best || this.score > best.score);
+    this.best = this.newRecord ? this.highScores.save(this.score, this.wave) : best;
     this.spawnParticles(CENTER_X, CENTER_Y, '#ffcf6b', 60);
     this.shake(14, 0.6);
     this.playSound('gameover');
@@ -227,8 +239,7 @@ export class Game {
     this.updateEffects(dt);
     if (this.state === 0 || this.state === 4) return;
 
-    const gm = GameManager.instance;
-    const player = gm.player;
+    const player = this.player;
 
     // lighthouse
     player.setFocusing(this.mouseDown);
@@ -290,25 +301,30 @@ export class Game {
 
       b.lit = this.isLitByBeam(b.x, b.y, b.radius, player, beamLength, beamHalfAngle);
       if (b.lit) {
-        b.illuminate(beamPower * dt);
-        if (chance(dt * 10)) this.spawnParticles(b.x, b.y, '#fff3c4', 1);
+        if (b.illuminate(beamPower * dt)) {
+          player.refillOil(25);
+          this.spawnParticles(b.x, b.y, '#ffcf6b', 14);
+          this.playSound('barrel');
+        } else if (chance(dt * 10)) {
+          this.spawnParticles(b.x, b.y, '#fff3c4', 1);
+        }
       }
     }
     this.barrels = this.barrels.filter((b) => !b.dead);
 
     // waves
     if (this.state === 1 && this.spawnQueue.length === 0 && this.enemies.length === 0) {
-      const bonus = 100 * gm.wave;
-      gm.score += bonus;
+      const bonus = 100 * this.wave;
+      this.score += bonus;
       player.repair(10);
       player.refillOil(15);
       this.state = 3;
       this.waveBreakTimer = 3.5;
-      this.showBanner(`Хвилю ${gm.wave} відбито! +${bonus}`);
+      this.showBanner(`Хвилю ${this.wave} відбито! +${bonus}`);
       this.playSound('wave');
     } else if (this.state === 3) {
       this.waveBreakTimer -= dt;
-      if (this.waveBreakTimer <= 0) this.startWave(gm.wave + 1);
+      if (this.waveBreakTimer <= 0) this.startWave(this.wave + 1);
     }
 
     if (player.isDead()) {
@@ -336,12 +352,12 @@ export class Game {
       const dist = randomRange(200, 250);
       const x = CENTER_X + Math.cos(angle) * dist;
       const y = clamp(CENTER_Y + Math.sin(angle) * dist, 50, HEIGHT - 50);
-      this.enemies.push(createEnemy(type, x, y));
+      this.enemies.push(createEnemy(type, x, y, this));
       this.spawnParticles(x, y, '#d59bff', 24);
       return;
     }
     const [x, y] = this.randomEdgePoint();
-    this.enemies.push(createEnemy(type, x, y));
+    this.enemies.push(createEnemy(type, x, y, this));
   }
 
   private spawnBarrel(): void {
@@ -480,7 +496,7 @@ export class Game {
 
   render(): void {
     const ctx = this.ctx;
-    const player = GameManager.instance.player;
+    const player = this.player;
     const inGame = this.state !== 0;
 
     ctx.save();
@@ -623,7 +639,6 @@ export class Game {
   }
 
   private drawHud(ctx: CanvasRenderingContext2D, player: Player): void {
-    const gm = GameManager.instance;
     this.drawBar(ctx, 20, 20, player.hp / player.maxHp, '#ff6b6b', `Маяк ${Math.ceil(player.hp)}`);
     this.drawBar(ctx, 20, 42, player.oil / player.maxOil, '#ffcf6b', `Олива ${Math.floor(player.oil)}`);
     const flashReady = 1 - player.flashCooldown / FLASH_COOLDOWN;
@@ -631,8 +646,8 @@ export class Game {
     const flashLabel = flashReady >= 1 && canAfford ? 'Спалах готовий' : 'Спалах';
     this.drawBar(ctx, 20, 64, flashReady, canAfford ? '#e8f1ff' : '#5c6470', flashLabel);
 
-    this.drawText(ctx, formatScore(gm.score), WIDTH - 20, 30, 26, '#ffe6a8', 'right', 'bold');
-    this.drawText(ctx, `Хвиля ${gm.wave}`, WIDTH - 20, 58, 15, '#cfd8e3', 'right');
+    this.drawText(ctx, formatScore(this.score), WIDTH - 20, 30, 26, '#ffe6a8', 'right', 'bold');
+    this.drawText(ctx, `Хвиля ${this.wave}`, WIDTH - 20, 58, 15, '#cfd8e3', 'right');
     if (this.best) {
       this.drawText(ctx, `Рекорд ${formatScore(this.best.score)}`, WIDTH - 20, 80, 13, '#8995a5', 'right');
     }
@@ -711,11 +726,10 @@ export class Game {
   }
 
   private drawGameOver(ctx: CanvasRenderingContext2D): void {
-    const gm = GameManager.instance;
     ctx.fillStyle = 'rgba(2, 6, 12, 0.6)';
     ctx.fillRect(0, 0, WIDTH, HEIGHT);
     this.drawText(ctx, 'МАЯК ЗГАС', CENTER_X, 150, 50, '#ff9f8f', 'center', 'bold');
-    const summary = `Рахунок ${formatScore(gm.score)}   ·   хвиля ${gm.wave}   ·   розвіяно ${gm.kills}`;
+    const summary = `Рахунок ${formatScore(this.score)}   ·   хвиля ${this.wave}   ·   розвіяно ${this.kills}`;
     this.drawText(ctx, summary, CENTER_X, 210, 18, '#cfd8e3');
     if (this.newRecord) {
       this.drawText(ctx, 'Новий рекорд!', CENTER_X, 246, 20, '#ffe6a8', 'center', 'bold');
@@ -728,15 +742,14 @@ export class Game {
   }
 
   private drawDebug(ctx: CanvasRenderingContext2D): void {
-    const gm = GameManager.instance;
     const lines = [
       `fps: ${Math.round(this.fps)}`,
       `state: ${this.state}`,
       `enemies: ${this.enemies.length}`,
       `barrels: ${this.barrels.length}`,
       `particles: ${this.particles.length}`,
-      `flash listeners: ${gm.events.listenerCount('flash')}`,
-      `hurt listeners: ${gm.events.listenerCount('hurt')}`,
+      `flash listeners: ${this.events.listenerCount('flash')}`,
+      `hurt listeners: ${this.events.listenerCount('hurt')}`,
     ];
     const top = HEIGHT - 16 - lines.length * 18;
     ctx.fillStyle = 'rgba(0, 0, 0, 0.65)';

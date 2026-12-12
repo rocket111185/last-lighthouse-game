@@ -1,5 +1,4 @@
 import { CENTER_X, WIDTH } from '../config';
-import { GameManager } from '../GameManager';
 
 export class OilBarrel {
   readonly radius = 12;
@@ -28,15 +27,14 @@ export class OilBarrel {
     }
   }
 
-  illuminate(amount: number): void {
-    if (this.dead || amount <= 0) return;
+  illuminate(amount: number): boolean {
+    if (this.dead || amount <= 0) return false;
     this.charge = Math.min(this.maxCharge, this.charge + amount);
     if (this.charge >= this.maxCharge) {
       this.dead = true;
-      GameManager.instance.player.refillOil(25);
-      GameManager.instance.game.spawnParticles(this.x, this.y, '#ffcf6b', 14);
-      GameManager.instance.game.playSound('barrel');
+      return true;
     }
+    return false;
   }
 
   draw(ctx: CanvasRenderingContext2D): void {

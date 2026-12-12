@@ -1,6 +1,14 @@
-import type { FlashEvent } from '../EventBus';
-import { GameManager } from '../GameManager';
+import type { EventBus, FlashEvent } from '../EventBus';
+import type { Player } from '../model/Player';
 import { distance } from '../utils/math';
+
+export interface EnemyContext {
+  readonly events: EventBus;
+  readonly player: Player;
+  addScore(points: number): void;
+  spawnParticles(x: number, y: number, color: string, count: number): void;
+  playSound(name: string): void;
+}
 
 export abstract class Enemy {
   abstract readonly damage: number;
@@ -20,10 +28,11 @@ export abstract class Enemy {
     public y: number,
     public readonly radius: number,
     hp: number,
+    protected readonly context: EnemyContext,
   ) {
     this.hp = hp;
     this.maxHp = hp;
-    this.unsubscribeFlash = GameManager.instance.events.on('flash', this.onFlash);
+    this.unsubscribeFlash = this.context.events.on('flash', this.onFlash);
   }
 
   takeDamage(amount: number): void {
@@ -67,13 +76,13 @@ export abstract class Enemy {
     if (this.dead) return;
     if (distance(this.x, this.y, event.x, event.y) > event.radius + this.radius) return;
     this.stunTimer = 1.2;
-    GameManager.instance.game.spawnParticles(this.x, this.y, '#ffffff', 3);
+    this.context.spawnParticles(this.x, this.y, '#ffffff', 3);
     this.takeDamage(1.5);
   };
 
   protected onDeath(): void {
-    GameManager.instance.addScore(this.scoreValue);
-    GameManager.instance.game.spawnParticles(this.x, this.y, this.color, 16);
-    GameManager.instance.game.playSound('kill');
+    this.context.addScore(this.scoreValue);
+    this.context.spawnParticles(this.x, this.y, this.color, 16);
+    this.context.playSound('kill');
   }
 }

@@ -1,6 +1,5 @@
-import { GameManager } from '../GameManager';
 import { hexToRgba } from '../utils/format';
-import { Enemy } from './Enemy';
+import { Enemy, type EnemyContext } from './Enemy';
 
 export class Wisp extends Enemy {
   readonly damage = 8;
@@ -8,12 +7,12 @@ export class Wisp extends Enemy {
   readonly color = '#7fe3ff';
   private readonly speed = 46;
 
-  constructor(x: number, y: number) {
-    super(x, y, 13, 1);
+  constructor(x: number, y: number, context: EnemyContext) {
+    super(x, y, 13, 1, context);
   }
 
   protected act(dt: number): void {
-    const player = GameManager.instance.player;
+    const { player } = this.context;
     this.moveTowards(player.x, player.y, this.speed, dt);
   }
 

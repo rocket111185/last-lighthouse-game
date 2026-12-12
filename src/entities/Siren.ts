@@ -1,6 +1,5 @@
-import { GameManager } from '../GameManager';
 import { hexToRgba } from '../utils/format';
-import { Enemy } from './Enemy';
+import { Enemy, type EnemyContext } from './Enemy';
 
 export class Siren extends Enemy {
   readonly damage = 0;
@@ -8,13 +7,13 @@ export class Siren extends Enemy {
   readonly color = '#d59bff';
   private song = 0;
 
-  constructor(x: number, y: number) {
-    super(x, y, 16, 2.5);
+  constructor(x: number, y: number, context: EnemyContext) {
+    super(x, y, 16, 2.5, context);
   }
 
   protected act(dt: number): void {
     this.song += dt;
-    GameManager.instance.player.consumeOil(3 * dt);
+    this.context.player.consumeOil(3 * dt);
   }
 
   draw(ctx: CanvasRenderingContext2D): void {

@@ -1,5 +1,5 @@
 import { CENTER_X, CENTER_Y } from '../config';
-import { GameManager } from '../GameManager';
+import type { EventBus } from '../EventBus';
 import { angleDiff, clamp } from '../utils/math';
 
 export const FLASH_COST = 20;
@@ -17,6 +17,8 @@ export class Player {
   private _beamAngle = -Math.PI / 2;
   private _focusing = false;
   private _flashCooldown = 0;
+
+  constructor(private readonly events: EventBus) {}
 
   get hp(): number {
     return this._hp;
@@ -91,14 +93,14 @@ export class Player {
     this._oil -= FLASH_COST;
     this._flashCooldown = FLASH_COOLDOWN;
     if (this._oil <= 0) this._focusing = false;
-    GameManager.instance.events.emit('flash', { x: this.x, y: this.y, radius: FLASH_RADIUS });
+    this.events.emit('flash', { x: this.x, y: this.y, radius: FLASH_RADIUS });
     return true;
   }
 
   damage(amount: number): void {
     if (amount <= 0 || this.isDead()) return;
     this._hp = Math.max(0, this._hp - amount);
-    GameManager.instance.events.emit('hurt', { amount });
+    this.events.emit('hurt', { amount });
   }
 
   repair(amount: number): void {

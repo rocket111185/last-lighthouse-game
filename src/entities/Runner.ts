@@ -1,6 +1,5 @@
-import { GameManager } from '../GameManager';
 import { hexToRgba } from '../utils/format';
-import { Enemy } from './Enemy';
+import { Enemy, type EnemyContext } from './Enemy';
 
 export class Runner extends Enemy {
   readonly damage = 6;
@@ -9,13 +8,13 @@ export class Runner extends Enemy {
   private readonly speed = 82;
   private phase = Math.random() * Math.PI * 2;
 
-  constructor(x: number, y: number) {
-    super(x, y, 10, 0.55);
+  constructor(x: number, y: number, context: EnemyContext) {
+    super(x, y, 10, 0.55, context);
   }
 
   // runners zigzag on their way to the island
   protected act(dt: number): void {
-    const player = GameManager.instance.player;
+    const { player } = this.context;
     const angle = Math.atan2(player.y - this.y, player.x - this.x);
     this.phase += dt * 5;
     const swerve = Math.sin(this.phase) * 0.9;

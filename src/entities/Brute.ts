@@ -1,6 +1,5 @@
-import { GameManager } from '../GameManager';
 import { hexToRgba } from '../utils/format';
-import { Enemy } from './Enemy';
+import { Enemy, type EnemyContext } from './Enemy';
 
 export class Brute extends Enemy {
   readonly damage = 25;
@@ -8,13 +7,13 @@ export class Brute extends Enemy {
   readonly color = '#ff8fa3';
   private readonly speed = 24;
 
-  constructor(x: number, y: number) {
-    super(x, y, 22, 4);
+  constructor(x: number, y: number, context: EnemyContext) {
+    super(x, y, 22, 4, context);
   }
 
   // brutes keep pushing through the light, just slower
   protected act(dt: number): void {
-    const player = GameManager.instance.player;
+    const { player } = this.context;
     const speed = this.lit ? this.speed * 0.5 : this.speed;
     this.moveTowards(player.x, player.y, speed, dt);
   }
