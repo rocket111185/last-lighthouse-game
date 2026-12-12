@@ -1,5 +1,5 @@
 import { GameManager } from '../GameManager';
-import { Utils } from '../Utils';
+import { hexToRgba } from '../utils/format';
 import { Enemy } from './Enemy';
 
 export class Brute extends Enemy {
@@ -26,8 +26,8 @@ export class Brute extends Enemy {
 
     // glow
     const glow = ctx.createRadialGradient(this.x, this.y, 0, this.x, this.y, r * 2.4);
-    glow.addColorStop(0, Utils.hexToRgba('#ff8fa3', 0.35 * alpha));
-    glow.addColorStop(1, Utils.hexToRgba('#ff8fa3', 0));
+    glow.addColorStop(0, hexToRgba('#ff8fa3', 0.35 * alpha));
+    glow.addColorStop(1, hexToRgba('#ff8fa3', 0));
     ctx.fillStyle = glow;
     ctx.beginPath();
     ctx.arc(this.x, this.y, r * 2.4, 0, Math.PI * 2);
@@ -35,7 +35,7 @@ export class Brute extends Enemy {
 
     // body with a wavy tail
     const flicker = this.lit && Math.sin(time * 6) > 0;
-    ctx.fillStyle = flicker ? '#ffffff' : Utils.hexToRgba('#ff8fa3', alpha);
+    ctx.fillStyle = flicker ? '#ffffff' : hexToRgba('#ff8fa3', alpha);
     ctx.beginPath();
     ctx.arc(this.x, this.y, r, Math.PI, 0);
     for (let i = 0; i <= 4; i++) {

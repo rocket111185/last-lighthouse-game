@@ -1,5 +1,5 @@
 import { GameManager } from '../GameManager';
-import { Utils } from '../Utils';
+import { hexToRgba } from '../utils/format';
 import { Enemy } from './Enemy';
 
 export class Siren extends Enemy {
@@ -24,7 +24,7 @@ export class Siren extends Enemy {
     // song rings
     for (let i = 0; i < 2; i++) {
       const pulse = ((this.song + i * 0.6) % 1.2) / 1.2;
-      ctx.strokeStyle = Utils.hexToRgba(this.color, 0.45 * (1 - pulse));
+      ctx.strokeStyle = hexToRgba(this.color, 0.45 * (1 - pulse));
       ctx.lineWidth = 2;
       ctx.beginPath();
       ctx.arc(this.x, this.y, r + pulse * 46, 0, Math.PI * 2);
@@ -33,7 +33,7 @@ export class Siren extends Enemy {
 
     // body
     const flicker = this.lit && Math.sin(performance.now() / 27) > 0;
-    ctx.fillStyle = flicker ? '#ffffff' : Utils.hexToRgba(this.color, alpha);
+    ctx.fillStyle = flicker ? '#ffffff' : hexToRgba(this.color, alpha);
     ctx.beginPath();
     ctx.arc(this.x, this.y, r, 0, Math.PI * 2);
     ctx.fill();

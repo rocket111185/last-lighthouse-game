@@ -1,6 +1,6 @@
 import type { FlashEvent } from '../EventBus';
 import { GameManager } from '../GameManager';
-import { Utils } from '../Utils';
+import { distance } from '../utils/math';
 
 export abstract class Enemy {
   abstract readonly damage: number;
@@ -65,7 +65,7 @@ export abstract class Enemy {
 
   protected onFlash = (event: FlashEvent): void => {
     if (this.dead) return;
-    if (Utils.distance(this.x, this.y, event.x, event.y) > event.radius + this.radius) return;
+    if (distance(this.x, this.y, event.x, event.y) > event.radius + this.radius) return;
     this.stunTimer = 1.2;
     GameManager.instance.game.spawnParticles(this.x, this.y, '#ffffff', 3);
     this.takeDamage(1.5);

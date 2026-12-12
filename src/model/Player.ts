@@ -1,6 +1,6 @@
 import { CENTER_X, CENTER_Y } from '../config';
 import { GameManager } from '../GameManager';
-import { Utils } from '../Utils';
+import { angleDiff, clamp } from '../utils/math';
 
 export const FLASH_COST = 20;
 export const FLASH_COOLDOWN = 5;
@@ -44,8 +44,8 @@ export class Player {
 
   rotateBeam(targetAngle: number, dt: number): void {
     const maxStep = (this._focusing ? 2.2 : 3.6) * dt;
-    const diff = Utils.angleDiff(targetAngle, this._beamAngle);
-    this._beamAngle += Utils.clamp(diff, -maxStep, maxStep);
+    const diff = angleDiff(targetAngle, this._beamAngle);
+    this._beamAngle += clamp(diff, -maxStep, maxStep);
   }
 
   drainOil(dt: number): void {
