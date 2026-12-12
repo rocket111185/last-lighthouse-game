@@ -1,15 +1,13 @@
 import { CENTER_X, CENTER_Y, HEIGHT, ISLAND_RADIUS, WIDTH } from './config';
 import type { FlashEvent } from './EventBus';
 import { GameManager } from './GameManager';
+import { type HighScore, HighScoreStorage } from './HighScoreStorage';
 import { Utils } from './Utils';
 import { createEnemy } from './entities/createEnemy';
 import type { Enemy } from './entities/Enemy';
 import { OilBarrel } from './entities/OilBarrel';
 import { Particle } from './entities/Particle';
 import { Siren } from './entities/Siren';
-import type { HighScoreModel } from './highscore/HighScoreModel';
-import { HighScoreServiceImpl } from './highscore/HighScoreServiceImpl';
-import type { IHighScoreService } from './highscore/IHighScoreService';
 import { FLASH_COOLDOWN, FLASH_COST, type Player } from './model/Player';
 import type { EnemyType } from './types';
 
@@ -40,8 +38,8 @@ export class Game {
   entities: Enemy[] = [];
   particles: Particle[] = [];
 
-  private readonly highScores: IHighScoreService = new HighScoreServiceImpl();
-  private best: HighScoreModel | null = null;
+  private readonly highScores = new HighScoreStorage();
+  private best: HighScore | null = null;
   private newRecord = false;
 
   private spawnQueue: EnemyType[] = [];
@@ -211,8 +209,7 @@ export class Game {
     this.mouseDown = false;
     const best = this.highScores.getBest();
     this.newRecord = gm.score > 0 && (!best || gm.score > best.score);
-    if (this.newRecord) this.highScores.save(gm.score, gm.wave);
-    this.best = this.highScores.getBest();
+    this.best = this.newRecord ? this.highScores.save(gm.score, gm.wave) : best;
     this.spawnParticles(CENTER_X, CENTER_Y, '#ffcf6b', 60);
     this.shake(14, 0.6);
     this.playSound('gameover');
@@ -680,7 +677,7 @@ export class Game {
     }
     if (this.best) {
       const best = this.best;
-      const label = `Рекорд: ${Utils.formatScore(best.score)} (хвиля ${best.wave}, ${best.savedAtLabel})`;
+      const label = `Рекорд: ${Utils.formatScore(best.score)} (хвиля ${best.wave}, ${Utils.formatDate(best.savedAt)})`;
       this.drawText(ctx, label, CENTER_X, 600, 13, '#8995a5');
     }
   }
