@@ -1,4 +1,4 @@
-import { GameManager } from '../GameManager';
+import type { World } from '../World';
 import { Utils } from '../Utils';
 import { Enemy } from './Enemy';
 
@@ -6,10 +6,11 @@ export class Siren extends Enemy {
   damage = 0;
   scoreValue = 50;
   color = '#d59bff';
+  override harmsIsland = false;
   private song = 0;
 
-  constructor(x: number, y: number) {
-    super(x, y, 16, 0, 2.5);
+  constructor(world: World, x: number, y: number) {
+    super(world, x, y, 16, 0, 2.5);
   }
 
   // Sirens don't swim: they stay where they surfaced and drain the lamp oil with their song.
@@ -18,8 +19,8 @@ export class Siren extends Enemy {
   override update(dt: number): void {
     super.update(dt);
     this.song += dt;
-    const player = GameManager.instance.player;
-    player.oil = Math.max(0, player.oil - 3 * dt);
+    const player = this.world.player;
+    player.changeOil(-3 * dt);
   }
 
   draw(ctx: CanvasRenderingContext2D): void {

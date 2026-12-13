@@ -1,16 +1,18 @@
-import { CENTER_X } from '../config';
-import { GameManager } from '../GameManager';
-import { Enemy } from './Enemy';
+import { CENTER_X, WIDTH } from '../config';
+import type { World } from '../World';
+import { LivingEntity } from './LivingEntity';
 
-// Barrels drift across the sea and react to the beam, just like enemies do.
-export class OilBarrel extends Enemy {
-  damage = 0;
-  scoreValue = 0;
-  color = '#c8893a';
+// A barrel drifts across the sea; holding it in the beam pulls it in and refills the lamp.
+// It is a pickup, not an enemy: it never attacks and gives no score.
+export class OilBarrel extends LivingEntity {
   private readonly direction: number;
   private bob = Math.random() * Math.PI * 2;
 
-  constructor(x: number, y: number) {
+  constructor(
+    private readonly world: World,
+    x: number,
+    y: number,
+  ) {
     super(x, y, 12, 36, 0.6);
     this.direction = x < CENTER_X ? 1 : -1;
   }
@@ -23,18 +25,22 @@ export class OilBarrel extends Enemy {
     this.y += this.vy * dt;
   }
 
+  isOffScreen(): boolean {
+    return this.x < -40 || this.x > WIDTH + 40;
+  }
+
   // the beam "kills" a barrel by pulling it in
   protected override onDeath(): void {
-    GameManager.instance.player.oil += 25;
-    GameManager.instance.game.spawnParticles(this.x, this.y, '#ffcf6b', 14);
-    GameManager.instance.game.playSound('barrel');
+    this.world.player.changeOil(25);
+    this.world.spawnParticles(this.x, this.y, '#ffcf6b', 14);
+    this.world.playSound('barrel');
   }
 
   draw(ctx: CanvasRenderingContext2D): void {
     ctx.save();
     ctx.translate(this.x, this.y);
     ctx.rotate(Math.sin(this.bob) * 0.25);
-    ctx.fillStyle = this.lit ? '#e8b46a' : this.color;
+    ctx.fillStyle = this.lit ? '#e8b46a' : '#c8893a';
     ctx.beginPath();
     ctx.roundRect(-9, -12, 18, 24, 4);
     ctx.fill();
