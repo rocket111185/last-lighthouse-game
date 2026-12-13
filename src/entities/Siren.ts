@@ -1,25 +1,19 @@
-import { GameManager } from '../GameManager';
-import { Utils } from '../Utils';
-import { Enemy } from './Enemy';
+import { hexToRgba } from '../utils/format';
+import { Enemy, type EnemyContext } from './Enemy';
 
 export class Siren extends Enemy {
-  damage = 0;
-  scoreValue = 50;
-  color = '#d59bff';
+  readonly damage = 0;
+  readonly scoreValue = 50;
+  readonly color = '#d59bff';
   private song = 0;
 
-  constructor(x: number, y: number) {
-    super(x, y, 16, 0, 2.5);
+  constructor(x: number, y: number, context: EnemyContext) {
+    super(x, y, 16, 2.5, context);
   }
 
-  // Sirens don't swim: they stay where they surfaced and drain the lamp oil with their song.
-  override move(_dt: number): void {}
-
-  override update(dt: number): void {
-    super.update(dt);
+  protected act(dt: number): void {
     this.song += dt;
-    const player = GameManager.instance.player;
-    player.oil = Math.max(0, player.oil - 3 * dt);
+    this.context.player.consumeOil(3 * dt);
   }
 
   draw(ctx: CanvasRenderingContext2D): void {
@@ -29,7 +23,7 @@ export class Siren extends Enemy {
     // song rings
     for (let i = 0; i < 2; i++) {
       const pulse = ((this.song + i * 0.6) % 1.2) / 1.2;
-      ctx.strokeStyle = Utils.hexToRgba(this.color, 0.45 * (1 - pulse));
+      ctx.strokeStyle = hexToRgba(this.color, 0.45 * (1 - pulse));
       ctx.lineWidth = 2;
       ctx.beginPath();
       ctx.arc(this.x, this.y, r + pulse * 46, 0, Math.PI * 2);
@@ -38,7 +32,7 @@ export class Siren extends Enemy {
 
     // body
     const flicker = this.lit && Math.sin(performance.now() / 27) > 0;
-    ctx.fillStyle = flicker ? '#ffffff' : Utils.hexToRgba(this.color, alpha);
+    ctx.fillStyle = flicker ? '#ffffff' : hexToRgba(this.color, alpha);
     ctx.beginPath();
     ctx.arc(this.x, this.y, r, 0, Math.PI * 2);
     ctx.fill();

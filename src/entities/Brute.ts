@@ -1,18 +1,21 @@
-import { Utils } from '../Utils';
-import { Enemy } from './Enemy';
+import { hexToRgba } from '../utils/format';
+import { Enemy, type EnemyContext } from './Enemy';
 
 export class Brute extends Enemy {
-  damage = 25;
-  scoreValue = 40;
-  color = '#ff8fa3';
+  readonly damage = 25;
+  readonly scoreValue = 40;
+  readonly color = '#ff8fa3';
+  private readonly speed = 24;
 
-  constructor(x: number, y: number) {
-    super(x, y, 22, 24, 4);
+  constructor(x: number, y: number, context: EnemyContext) {
+    super(x, y, 22, 4, context);
   }
 
   // brutes keep pushing through the light, just slower
-  override move(dt: number): void {
-    super.move(this.lit ? dt * 0.5 : dt);
+  protected act(dt: number): void {
+    const { player } = this.context;
+    const speed = this.lit ? this.speed * 0.5 : this.speed;
+    this.moveTowards(player.x, player.y, speed, dt);
   }
 
   draw(ctx: CanvasRenderingContext2D): void {
@@ -22,8 +25,8 @@ export class Brute extends Enemy {
 
     // glow
     const glow = ctx.createRadialGradient(this.x, this.y, 0, this.x, this.y, r * 2.4);
-    glow.addColorStop(0, Utils.hexToRgba('#ff8fa3', 0.35 * alpha));
-    glow.addColorStop(1, Utils.hexToRgba('#ff8fa3', 0));
+    glow.addColorStop(0, hexToRgba('#ff8fa3', 0.35 * alpha));
+    glow.addColorStop(1, hexToRgba('#ff8fa3', 0));
     ctx.fillStyle = glow;
     ctx.beginPath();
     ctx.arc(this.x, this.y, r * 2.4, 0, Math.PI * 2);
@@ -31,7 +34,7 @@ export class Brute extends Enemy {
 
     // body with a wavy tail
     const flicker = this.lit && Math.sin(time * 6) > 0;
-    ctx.fillStyle = flicker ? '#ffffff' : Utils.hexToRgba('#ff8fa3', alpha);
+    ctx.fillStyle = flicker ? '#ffffff' : hexToRgba('#ff8fa3', alpha);
     ctx.beginPath();
     ctx.arc(this.x, this.y, r, Math.PI, 0);
     for (let i = 0; i <= 4; i++) {
