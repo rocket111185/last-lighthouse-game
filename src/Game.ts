@@ -172,7 +172,7 @@ export class Game {
 
   private newGame(): void {
     GameManager.instance.reset();
-    this.entities = [];
+    this.removeEntities(() => true);
     this.barrels = [];
     this.particles = [];
     this.flashRings = [];
@@ -279,7 +279,7 @@ export class Game {
         this.spawnParticles(e.x, e.y, e.color, 20);
       }
     }
-    this.entities = this.entities.filter((e) => !e.dead);
+    this.removeEntities((e) => e.dead);
     
     // oil barrels
     for (const b of this.barrels) {
@@ -309,6 +309,16 @@ export class Game {
     if (this.playerService.isDead(player)) {
       this.gameOver();
     }
+  }
+
+    /** The only place where enemies leave the game: each one unsubscribes from events on the way out. */
+  private removeEntities(shouldRemove: (e: Enemy) => boolean): void {
+    const kept: Enemy[] = [];
+    for (const e of this.entities) {
+      if (shouldRemove(e)) e.dispose();
+      else kept.push(e);
+    }
+    this.entities = kept;
   }
 
   private spawnEnemy(type: EnemyType): void {

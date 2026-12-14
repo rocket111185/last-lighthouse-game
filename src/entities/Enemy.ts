@@ -28,6 +28,11 @@ export abstract class Enemy extends LivingEntity {
     super.move(dt);
   }
 
+  /** Must be called when the enemy leaves the game, otherwise the event bus keeps it alive. */
+  dispose(): void {
+    GameManager.instance.events.off('flash', this.onFlash);
+  }
+
   protected onFlash = (event: FlashEvent): void => {
     if (Utils.distance(this.x, this.y, event.x, event.y) > event.radius + this.radius) return;
     this.stunTimer = 1.2;
