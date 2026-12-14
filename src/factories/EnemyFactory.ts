@@ -1,13 +1,11 @@
 import { Brute } from '../entities/Brute';
 import type { Enemy } from '../entities/Enemy';
-import { OilBarrel } from '../entities/OilBarrel';
 import { Runner } from '../entities/Runner';
 import { Siren } from '../entities/Siren';
 import { Wisp } from '../entities/Wisp';
 import type { EnemyType } from '../types';
-import type { IEnemyFactory } from './IEnemyFactory';
 
-export class DefaultEnemyFactory implements IEnemyFactory {
+export class EnemyFactory {
   createEnemy(type: EnemyType, x: number, y: number): Enemy {
     switch (type) {
       case 'wisp':
@@ -18,8 +16,6 @@ export class DefaultEnemyFactory implements IEnemyFactory {
         return new Brute(x, y);
       case 'siren':
         return new Siren(x, y);
-      case 'barrel':
-        return new OilBarrel(x, y);
     }
   }
 }
