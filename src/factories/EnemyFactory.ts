@@ -5,9 +5,8 @@ import { Runner } from '../entities/Runner';
 import { Siren } from '../entities/Siren';
 import { Wisp } from '../entities/Wisp';
 import type { EnemyType } from '../types';
-import type { IEnemyFactory } from './IEnemyFactory';
 
-export class DefaultEnemyFactory implements IEnemyFactory {
+export class EnemyFactory {
   createEnemy(type: EnemyType, x: number, y: number): Enemy {
     switch (type) {
       case 'wisp':

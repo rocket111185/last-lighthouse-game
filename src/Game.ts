@@ -6,8 +6,7 @@ import type { Enemy } from './entities/Enemy';
 import { OilBarrel } from './entities/OilBarrel';
 import { Particle } from './entities/Particle';
 import { Siren } from './entities/Siren';
-import { EnemyFactoryProvider } from './factories/EnemyFactoryProvider';
-import type { IEnemyFactory } from './factories/IEnemyFactory';
+import { EnemyFactory } from './factories/EnemyFactory';
 import type { HighScoreModel } from './highscore/HighScoreModel';
 import { HighScoreServiceImpl } from './highscore/HighScoreServiceImpl';
 import type { IHighScoreService } from './highscore/IHighScoreService';
@@ -43,7 +42,7 @@ export class Game {
   particles: Particle[] = [];
 
   private readonly playerService = new PlayerService();
-  private readonly enemyFactory: IEnemyFactory;
+  private readonly enemyFactory = new EnemyFactory();
   private readonly highScores: IHighScoreService = new HighScoreServiceImpl();
   private best: HighScoreModel | null = null;
   private newRecord = false;
@@ -79,7 +78,6 @@ export class Game {
     const ctx = canvas.getContext('2d');
     if (!ctx) throw new Error('Canvas 2D is not supported');
     this.ctx = ctx;
-    this.enemyFactory = EnemyFactoryProvider.getFactoryFactory().createEnemyFactory();
     this.best = this.highScores.getBest();
     this.loadSettings();
     this.bindInput();
