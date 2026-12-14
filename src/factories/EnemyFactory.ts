@@ -1,6 +1,5 @@
 import { Brute } from '../entities/Brute';
 import type { Enemy } from '../entities/Enemy';
-import { OilBarrel } from '../entities/OilBarrel';
 import { Runner } from '../entities/Runner';
 import { Siren } from '../entities/Siren';
 import { Wisp } from '../entities/Wisp';
@@ -17,8 +16,6 @@ export class EnemyFactory {
         return new Brute(x, y);
       case 'siren':
         return new Siren(x, y);
-      case 'barrel':
-        return new OilBarrel(x, y);
     }
   }
 }

@@ -1,12 +1,10 @@
 import { CENTER_X } from '../config';
 import { GameManager } from '../GameManager';
-import { Enemy } from './Enemy';
+import { LivingEntity } from './LivingEntity';
 
-// Barrels drift across the sea and react to the beam, just like enemies do.
-export class OilBarrel extends Enemy {
-  damage = 0;
-  scoreValue = 0;
-  color = '#c8893a';
+// A barrel is not an enemy: it doesn't attack the island and isn't scared of the flash.
+// It only drifts across the sea and gets pulled in when the beam holds it long enough.
+export class OilBarrel extends LivingEntity {
   private readonly direction: number;
   private bob = Math.random() * Math.PI * 2;
 
@@ -34,7 +32,7 @@ export class OilBarrel extends Enemy {
     ctx.save();
     ctx.translate(this.x, this.y);
     ctx.rotate(Math.sin(this.bob) * 0.25);
-    ctx.fillStyle = this.lit ? '#e8b46a' : this.color;
+    ctx.fillStyle = this.lit ? '#e8b46a' : '#c8893a'
     ctx.beginPath();
     ctx.roundRect(-9, -12, 18, 24, 4);
     ctx.fill();
