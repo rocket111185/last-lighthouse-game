@@ -1,5 +1,5 @@
 import { GameManager } from '../GameManager';
-import { Utils } from '../Utils';
+import { angleDiff, clamp } from '../utils/MathUtils';
 import type { Player } from '../model/Player';
 
 export const FLASH_COST = 20;
@@ -9,13 +9,20 @@ export const FLASH_RADIUS = 220;
 export class PlayerService {
   rotateBeam(player: Player, targetAngle: number, dt: number): void {
     const maxStep = (player.focusing ? 2.2 : 3.6) * dt;
-    const diff = Utils.angleDiff(targetAngle, player.beamAngle);
-    player.beamAngle += Utils.clamp(diff, -maxStep, maxStep);
+    const diff = angleDiff(targetAngle, player.beamAngle);
+    player.beamAngle += clamp(diff, -maxStep, maxStep);
   }
 
   drainOil(player: Player, dt: number): void {
     const rate = player.focusing ? 3 : 1;
-    player.oil = Math.max(0, player.oil - rate * dt);
+    this.consumeOil(player, rate * dt);
+  }
+
+  consumeOil(player: Player, amount: number): void {
+    const mainUsed = Math.min(player.oil, amount);
+    player.oil -= mainUsed;
+    // Only the demand left after emptying the main tank uses the slower reserve.
+    player.barrelOil = Math.max(0, player.barrelOil - (amount - mainUsed) / 2);
   }
 
   updateCooldowns(player: Player, dt: number): void {
@@ -23,7 +30,7 @@ export class PlayerService {
   }
 
   getBeamLength(player: Player): number {
-    if (player.oil <= 0) return 260;
+    if (player.availableOil <= 0) return 260;
     return player.focusing ? 430 : 300;
   }
 
@@ -32,16 +39,16 @@ export class PlayerService {
   }
 
   getBeamPower(player: Player): number {
-    if (player.oil <= 0) return 0.4;
+    if (player.availableOil <= 0) return 0.4;
     return player.focusing ? 2.2 : 1;
   }
 
   canFlash(player: Player): boolean {
-    return player.flashCooldown <= 0 && player.oil >= FLASH_COST;
+    return player.flashCooldown <= 0 && player.availableOil >= FLASH_COST;
   }
 
   flash(player: Player): void {
-    player.oil -= FLASH_COST;
+    this.consumeOil(player, FLASH_COST);
     player.flashCooldown = FLASH_COOLDOWN;
     GameManager.instance.events.emit('flash', { x: player.x, y: player.y, radius: FLASH_RADIUS });
   }
@@ -52,7 +59,9 @@ export class PlayerService {
   }
 
   refillOil(player: Player, amount: number): void {
-    player.oil = Math.min(player.maxOil, player.oil + amount);
+    const total = player.oil + amount;
+    player.oil = Math.min(player.maxOil, total);
+    player.barrelOil += Math.max(0, total - player.maxOil);
   }
 
   repair(player: Player, amount: number): void {

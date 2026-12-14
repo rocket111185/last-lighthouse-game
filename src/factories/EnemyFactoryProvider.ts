@@ -1,5 +1,5 @@
-import { DefaultEnemyFactoryFactory } from './DefaultEnemyFactoryFactory';
-import type { IEnemyFactoryFactory } from './IEnemyFactoryFactory';
+import { DefaultEnemyFactory } from './DefaultEnemyFactory';
+import type { IEnemyFactory } from './IEnemyFactory';
 
 /**
  * Entry point for enemy creation.
@@ -7,13 +7,13 @@ import type { IEnemyFactoryFactory } from './IEnemyFactoryFactory';
  * without touching the game code.
  */
 export class EnemyFactoryProvider {
-  private static factoryFactory: IEnemyFactoryFactory = new DefaultEnemyFactoryFactory();
+  private static factory: IEnemyFactory = new DefaultEnemyFactory();
 
-  static getFactoryFactory(): IEnemyFactoryFactory {
-    return EnemyFactoryProvider.factoryFactory;
+  static getFactory(): IEnemyFactory {
+    return EnemyFactoryProvider.factory;
   }
 
-  static setFactoryFactory(factoryFactory: IEnemyFactoryFactory): void {
-    EnemyFactoryProvider.factoryFactory = factoryFactory;
+  static setFactory(factory: IEnemyFactory): void {
+    EnemyFactoryProvider.factory = factory;
   }
 }

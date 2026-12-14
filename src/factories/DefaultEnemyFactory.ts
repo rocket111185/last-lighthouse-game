@@ -1,4 +1,5 @@
 import { Brute } from '../entities/Brute';
+import { BeerBottle } from '../entities/BeerBottle';
 import type { Enemy } from '../entities/Enemy';
 import { OilBarrel } from '../entities/OilBarrel';
 import { Runner } from '../entities/Runner';
@@ -20,6 +21,8 @@ export class DefaultEnemyFactory implements IEnemyFactory {
         return new Siren(x, y);
       case 'barrel':
         return new OilBarrel(x, y);
+      case 'beer':
+        return new BeerBottle(x, y);
     }
   }
 }

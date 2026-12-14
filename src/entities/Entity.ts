@@ -1,13 +1,9 @@
-export abstract class Entity {
-  dead = false;
-
-  constructor(
-    public x: number,
-    public y: number,
-    public radius: number,
-  ) {}
-
-  abstract update(dt: number): void;
-
-  abstract draw(ctx: CanvasRenderingContext2D): void;
+export interface Entity {
+  x: number;
+  y: number;
+  radius: number;
+  dead: boolean;
+  update(dt: number): void;
+  draw(ctx: CanvasRenderingContext2D): void;
+  dispose?(): void;
 }

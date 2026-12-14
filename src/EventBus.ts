@@ -18,10 +18,11 @@ type Handler<T> = (payload: T) => void;
 export class EventBus {
   private readonly handlers = new Map<keyof GameEvents, Handler<never>[]>();
 
-  on<K extends keyof GameEvents>(event: K, handler: Handler<GameEvents[K]>): void {
+  on<K extends keyof GameEvents>(event: K, handler: Handler<GameEvents[K]>): () => void {
     const list = this.handlers.get(event) ?? [];
     list.push(handler);
     this.handlers.set(event, list);
+    return () => this.off(event, handler);
   }
 
   off<K extends keyof GameEvents>(event: K, handler: Handler<GameEvents[K]>): void {
